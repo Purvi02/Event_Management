@@ -1,0 +1,45 @@
+{% if type == 'primary' %}
+    <button type="{{ button_type|default:'button' }}" class="btn-primary {{ additional_classes }}">
+        {% if icon %}
+            <span class="inline-flex items-center">
+                {{ icon|safe }}
+                <span class="ml-2">{{ text }}</span>
+            </span>
+        {% else %}
+            {{ text }}
+        {% endif %}
+    </button>
+{% elif type == 'secondary' %}
+    <button type="{{ button_type|default:'button' }}" class="btn-secondary {{ additional_classes }}">
+        {% if icon %}
+            <span class="inline-flex items-center">
+                {{ icon|safe }}
+                <span class="ml-2">{{ text }}</span>
+            </span>
+        {% else %}
+            {{ text }}
+        {% endif %}
+    </button>
+{% elif type == 'outline' %}
+    <button type="{{ button_type|default:'button' }}" class="border-2 border-primary text-primary px-6 py-2 rounded-lg hover:bg-primary hover:text-white transition-colors {{ additional_classes }}">
+        {% if icon %}
+            <span class="inline-flex items-center">
+                {{ icon|safe }}
+                <span class="ml-2">{{ text }}</span>
+            </span>
+        {% else %}
+            {{ text }}
+        {% endif %}
+    </button>
+{% else %}
+    <button type="{{ button_type|default:'button' }}" class="bg-gray-200 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-300 transition-colors {{ additional_classes }}">
+        {% if icon %}
+            <span class="inline-flex items-center">
+                {{ icon|safe }}
+                <span class="ml-2">{{ text }}</span>
+            </span>
+        {% else %}
+            {{ text }}
+        {% endif %}
+    </button>
+{% endif %} 

@@ -1,0 +1,255 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Admin Services - Reet Events{% endblock %}
+
+{% block content %}
+<div class="py-6">
+    <div class="flex justify-between items-center mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">Services Management</h1>
+        <button onclick="document.getElementById('addServiceModal').classList.remove('hidden')"
+                class="btn-primary">
+            <i class="fas fa-plus mr-2"></i> Add New Service
+        </button>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mt-4 p-4 {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} rounded-md">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="mt-8 flex flex-col">
+        <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+            <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
+                <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Category</th>
+                                <th>Price</th>
+                                <th>Bookings</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for service in services %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-10 w-10">
+                                                <img class="h-10 w-10 rounded-full object-cover" src="{{ service.image.url }}" alt="{{ service.name }}">
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">{{ service.name }}</div>
+                                                <div class="text-sm text-gray-500">{{ service.description|truncatechars:50 }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="status-badge bg-purple-100 text-purple-800">
+                                            {{ service.get_category_display }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{{ service.price }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ service.booking_count }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <button onclick="editService('{{ service.id }}', '{{ service.name|escapejs }}', '{{ service.description|escapejs }}', '{{ service.price }}', '{{ service.category }}')"
+                                                class="btn-primary text-xs py-1">
+                                            <i class="fas fa-edit mr-1"></i> Edit
+                                        </button>
+                                        <form method="post" class="inline ml-2" onsubmit="return confirm('Are you sure you want to delete this service?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="delete">
+                                            <input type="hidden" name="service_id" value="{{ service.id }}">
+                                            <button type="submit" class="btn-danger text-xs py-1">
+                                                <i class="fas fa-trash-alt mr-1"></i> Delete
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="5" class="px-6 py-4 text-center text-gray-500">
+                                        No services found. Click "Add New Service" to create one.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if services.has_other_pages %}
+        <div class="mt-4 flex justify-center">
+            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                {% if services.has_previous %}
+                    <a href="?page={{ services.previous_page_number }}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Previous</a>
+                {% endif %}
+                
+                {% for i in services.paginator.page_range %}
+                    {% if services.number == i %}
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-purple-50 text-sm font-medium text-purple-600">{{ i }}</span>
+                    {% else %}
+                        <a href="?page={{ i }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{ i }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if services.has_next %}
+                    <a href="?page={{ services.next_page_number }}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Next</a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Add Service Modal -->
+<div id="addServiceModal" class="hidden fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="add">
+                <div>
+                    <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">Add New Service</h3>
+                    <div class="mt-4 space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+                            <input type="text" name="name" id="name" required
+                                   class="admin-input">
+                        </div>
+                        <div>
+                            <label for="description" class="block text-sm font-medium text-gray-700">Description</label>
+                            <textarea name="description" id="description" rows="3" required
+                                      class="admin-input"></textarea>
+                        </div>
+                        <div>
+                            <label for="price" class="block text-sm font-medium text-gray-700">Price</label>
+                            <input type="number" name="price" id="price" required min="0" step="0.01"
+                                   class="admin-input">
+                        </div>
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-gray-700">Category</label>
+                            <select name="category" id="category" required
+                                    class="admin-select">
+                                {% for category_code, category_name in categories %}
+                                    <option value="{{ category_code }}">{{ category_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="image" class="block text-sm font-medium text-gray-700">Image</label>
+                            <input type="file" name="image" id="image" required accept="image/*"
+                                   class="admin-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+                    <button type="submit" class="btn-primary sm:col-start-2">
+                        Add Service
+                    </button>
+                    <button type="button"
+                            onclick="document.getElementById('addServiceModal').classList.add('hidden')"
+                            class="btn-secondary sm:col-start-1">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Service Modal -->
+<div id="editServiceModal" class="hidden fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="update">
+                <input type="hidden" name="service_id" id="edit_service_id">
+                <div>
+                    <h3 class="text-lg leading-6 font-medium text-gray-900">Edit Service</h3>
+                    <div class="mt-4 space-y-4">
+                        <div>
+                            <label for="edit_name" class="block text-sm font-medium text-gray-700">Name</label>
+                            <input type="text" name="name" id="edit_name" required
+                                   class="admin-input">
+                        </div>
+                        <div>
+                            <label for="edit_description" class="block text-sm font-medium text-gray-700">Description</label>
+                            <textarea name="description" id="edit_description" rows="3" required
+                                      class="admin-input"></textarea>
+                        </div>
+                        <div>
+                            <label for="edit_price" class="block text-sm font-medium text-gray-700">Price</label>
+                            <input type="number" name="price" id="edit_price" required min="0" step="0.01"
+                                   class="admin-input">
+                        </div>
+                        <div>
+                            <label for="edit_category" class="block text-sm font-medium text-gray-700">Category</label>
+                            <select name="category" id="edit_category" required
+                                    class="admin-select">
+                                {% for category_code, category_name in categories %}
+                                    <option value="{{ category_code }}">{{ category_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="edit_image" class="block text-sm font-medium text-gray-700">Image (optional)</label>
+                            <input type="file" name="image" id="edit_image" accept="image/*"
+                                   class="admin-input">
+                            <p class="mt-1 text-sm text-gray-500">Leave empty to keep current image</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-5 sm:mt-6 sm:grid sm:grid-cols-2 sm:gap-3 sm:grid-flow-row-dense">
+                    <button type="submit" class="btn-primary sm:col-start-2">
+                        Update Service
+                    </button>
+                    <button type="button"
+                            onclick="document.getElementById('editServiceModal').classList.add('hidden')"
+                            class="btn-secondary sm:col-start-1">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editService(id, name, description, price, category) {
+    // Set the values directly without additional escaping since Django's escapejs filter already handles it
+    document.getElementById('edit_service_id').value = id;
+    document.getElementById('edit_name').value = name;
+    document.getElementById('edit_description').value = description;
+    document.getElementById('edit_price').value = price;
+    document.getElementById('edit_category').value = category;
+    
+    // Show the modal
+    document.getElementById('editServiceModal').classList.remove('hidden');
+}
+
+// Add event listener to close modal when clicking outside
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('editServiceModal');
+    window.onclick = function(event) {
+        if (event.target == modal) {
+            modal.classList.add('hidden');
+        }
+    }
+});
+</script>
+{% endblock %} 

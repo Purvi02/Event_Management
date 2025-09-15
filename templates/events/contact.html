@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Contact Us - Reet Events{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="pt-24 pb-12 bg-purple-50">
+    <div class="max-w-7xl mx-auto px-4">
+        <h1 class="text-4xl md:text-5xl font-bold text-purple-900 text-center mb-6">Contact Us</h1>
+        <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto">
+            Get in touch with us to plan your next event. We're here to help make your vision come to life.
+        </p>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section class="py-16">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+            <!-- Contact Form -->
+            <div class="bg-white rounded-lg shadow-lg p-8">
+                <h2 class="text-2xl font-bold text-purple-900 mb-6">Send us a Message</h2>
+                
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="mb-4 p-4 {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} rounded-md">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+                
+                <form method="post" class="space-y-6" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div>
+                            <label class="block text-gray-700 mb-2" for="{{ field.id_for_label }}">
+                                {{ field.label }}
+                            </label>
+                            {{ field }}
+                            {% if field.errors %}
+                                {% for error in field.errors %}
+                                    <p class="mt-1 text-sm text-red-600">{{ error }}</p>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" 
+                            class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition">
+                        Send Message
+                    </button>
+                </form>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="space-y-8">
+                <div class="bg-white rounded-lg shadow-lg p-8">
+                    <h2 class="text-2xl font-bold text-purple-900 mb-6">Contact Information</h2>
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <i class="fas fa-map-marker-alt text-purple-600 mt-1 mr-4"></i>
+                            <div>
+                                <h3 class="font-semibold text-gray-900">Address</h3>
+                                <p class="text-gray-600">501, Times Square, Sindhubhavan Road<br>Ahmedabad, Gujarat - 380 001</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-phone text-purple-600 mt-1 mr-4"></i>
+                            <div>
+                                <h3 class="font-semibold text-gray-900">Phone</h3>
+                                <p class="text-gray-600">98256 23654</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-envelope text-purple-600 mt-1 mr-4"></i>
+                            <div>
+                                <h3 class="font-semibold text-gray-900">Email</h3>
+                                <p class="text-gray-600">reetevents@gmail.com</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-clock text-purple-600 mt-1 mr-4"></i>
+                            <div>
+                                <h3 class="font-semibold text-gray-900">Business Hours</h3>
+                                <p class="text-gray-600">Monday - Friday: 9:00 AM - 6:00 PM<br>Saturday: 10:00 AM - 4:00 PM<br>Sunday: Closed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Social Media -->
+                <div class="bg-white rounded-lg shadow-lg p-8">
+                    <h2 class="text-2xl font-bold text-purple-900 mb-6">Follow Us</h2>
+                    <div class="flex space-x-6">
+                        <a href="#" class="text-purple-600 hover:text-purple-700 text-2xl">
+                            <i class="fab fa-facebook"></i>
+                        </a>
+                        <a href="#" class="text-purple-600 hover:text-purple-700 text-2xl">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="text-purple-600 hover:text-purple-700 text-2xl">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="#" class="text-purple-600 hover:text-purple-700 text-2xl">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- Map Section 
+<section class="py-16 bg-gray-100">
+    <div class="max-w-7xl mx-auto px-4">
+        <h2 class="text-2xl font-bold text-purple-900 text-center mb-8">Find Us</h2>
+        <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+            <iframe 
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d387193.30591910525!2d-74.25986532962815!3d40.69714941978971!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x89c24fa5d33f083b%3A0xc80b8f06e177fe62!2sNew%20York%2C%20NY%2C%20USA!5e0!3m2!1sen!2s!4v1641234567890!5m2!1sen!2s"
+                width="100%" 
+                height="450" 
+                style="border:0;" 
+                allowfullscreen="" 
+                loading="lazy">
+            </iframe>
+        </div>
+    </div>
+</section>--> 
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const nameInput = document.getElementById('id_name');
+    const emailInput = document.getElementById('id_email');
+    const subjectInput = document.getElementById('id_subject');
+    const messageInput = document.getElementById('id_message');
+
+    // Validate name (only letters and spaces)
+    nameInput.addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^A-Za-z ]/g, '');
+    });
+
+    // Form submission validation
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Validate name
+        const nameValue = nameInput.value.trim();
+        if (!nameValue || nameValue.length < 2 || !/^[A-Za-z ]+$/.test(nameValue)) {
+            isValid = false;
+            showError(nameInput, 'Name should only contain letters and spaces and be at least 2 characters long');
+        } else {
+            removeError(nameInput);
+        }
+
+        // Validate email
+        const emailValue = emailInput.value.trim();
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailValue || !emailPattern.test(emailValue)) {
+            isValid = false;
+            showError(emailInput, 'Please enter a valid email address');
+        } else {
+            removeError(emailInput);
+        }
+
+        // Validate subject
+        const subjectValue = subjectInput.value.trim();
+        if (!subjectValue || subjectValue.length < 5 || subjectValue.length > 100) {
+            isValid = false;
+            showError(subjectInput, 'Subject must be between 5 and 100 characters');
+        } else {
+            removeError(subjectInput);
+        }
+
+        // Validate message
+        const messageValue = messageInput.value.trim();
+        if (!messageValue || messageValue.length < 20 || messageValue.length > 1000) {
+            isValid = false;
+            showError(messageInput, 'Message must be between 20 and 1000 characters');
+        } else {
+            removeError(messageInput);
+        }
+
+        if (!isValid) {
+            e.preventDefault();
+        }
+    });
+
+    function showError(input, message) {
+        // Remove any existing error
+        removeError(input);
+        
+        // Add new error message
+        const errorDiv = document.createElement('p');
+        errorDiv.className = 'mt-1 text-sm text-red-600 error-message';
+        errorDiv.textContent = message;
+        input.parentNode.appendChild(errorDiv);
+    }
+
+    function removeError(input) {
+        const existingError = input.parentNode.querySelector('.error-message');
+        if (existingError) {
+            existingError.remove();
+        }
+    }
+});
+</script>
+{% endblock %} 

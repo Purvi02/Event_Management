@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Home - Reet Events{% endblock %}
+
+{% block content %}
+<div style="text-align:center; margin-top:40px;">
+    <svg width="600" height="320" viewBox="0 0 600 320" fill="none" xmlns="http://www.w3.org/2000/svg" style="max-width:95%; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,0.15);">
+        <defs>
+            <linearGradient id="bgGradient" x1="0" y1="0" x2="600" y2="320" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#a18cd1"/>
+                <stop offset="1" stop-color="#fbc2eb"/>
+            </linearGradient>
+        </defs>
+        <rect width="600" height="320" rx="24" fill="url(#bgGradient)"/>
+        <ellipse cx="160" cy="220" rx="80" ry="40" fill="#fff6"/>
+        <ellipse cx="440" cy="120" rx="90" ry="50" fill="#fff7"/>
+        <circle cx="480" cy="260" r="30" fill="#fff5"/>
+        <circle cx="120" cy="80" r="24" fill="#fff8"/>
+        <!-- Embedded photo in the center of the SVG -->
+        <image href="{% static 'images/abc.jpeg' %}" x="225" y="60" width="150" height="150" style="clip-path:circle(75px at 75px 75px);" />
+        <text x="50%" y="90%" text-anchor="middle" fill="#333" font-size="38" font-family="Segoe UI, Arial, sans-serif" font-weight="bold">Reet Events</text>
+        <text x="50%" y="98%" text-anchor="middle" fill="#444" font-size="22" font-family="Segoe UI, Arial, sans-serif">Unforgettable Moments Await</text>
+    </svg>
+    <div style="margin-top:20px;">
+        <h2>Welcome to Reet Events</h2>
+        <p>Experience unforgettable moments with our expert event planning services!</p>
+    </div>
+</div>
+{% endblock %} 

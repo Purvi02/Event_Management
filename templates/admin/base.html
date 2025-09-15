@@ -1,0 +1,214 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admin Dashboard - Reet Events">
+    <title>{% block title %}Admin Dashboard - Reet Events{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="loading"></div>
+    </div>
+
+    <!-- Messages -->
+    <div class="toast" id="toast-container">
+        {% if messages %}
+            {% for message in messages %}
+            <div class="bg-white rounded-lg shadow-lg p-4 mb-4 flex items-center {% if message.tags %}{{ message.tags }}{% endif %}">
+                <div class="flex-shrink-0 mr-3">
+                    {% if message.tags == 'success' %}
+                        <i class="fas fa-check-circle text-green-500"></i>
+                    {% elif message.tags == 'error' %}
+                        <i class="fas fa-exclamation-circle text-red-500"></i>
+                    {% else %}
+                        <i class="fas fa-info-circle text-blue-500"></i>
+                    {% endif %}
+                </div>
+                <p class="text-sm">{{ message }}</p>
+                <button class="ml-auto text-gray-400 hover:text-gray-500" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+    
+    <div class="flex h-screen bg-gray-100">
+        <!-- Admin Sidebar -->
+        <div class="hidden md:flex md:flex-shrink-0">
+            <div class="flex flex-col w-64 admin-sidebar text-white">
+                <div class="flex items-center h-16 px-4 admin-header">
+                    <span class="text-xl font-bold">Admin Dashboard</span>
+                </div>
+                <div class="flex flex-col flex-grow overflow-y-auto">
+                    <nav class="flex-1 px-2 py-4 space-y-1">
+                        <a href="{% url 'admin_dashboard' %}" target="_blank" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-tachometer-alt mr-3"></i>
+                            <span>Dashboard</span>
+                        </a>
+                        <a href="{% url 'admin_bookings' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/bookings/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-calendar-check mr-3"></i>
+                            <span>Bookings</span>
+                        </a>
+                        <a href="{% url 'admin_services' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/services/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-concierge-bell mr-3"></i>
+                            <span>Services</span>
+                        </a>
+                        <a href="{% url 'admin_users' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/users/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-users mr-3"></i>
+                            <span>Users</span>
+                        </a>
+                        <a href="{% url 'admin_contacts' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/contacts/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-envelope mr-3"></i>
+                            <span>Contacts</span>
+                        </a>
+                        <a href="{% url 'admin_gallery' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/gallery/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                            <i class="fas fa-images mr-3"></i>
+                            <span>Gallery</span>
+                        </a>
+                        <div class="border-t border-purple-700 my-2"></div>
+                        <a href="{% url 'home' %}" target="_blank" class="flex items-center px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-home mr-3"></i>
+                            <span>Visit Website</span>
+                        </a>
+                        <a href="{% url 'account_logout' %}" class="flex items-center px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-sign-out-alt mr-3"></i>
+                            <span>Logout</span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Header & Nav -->
+        <div class="md:hidden flex items-center justify-between admin-header text-white p-4 w-full">
+            <span class="text-xl font-bold">Admin Dashboard</span>
+            <button id="mobile-menu-button" class="text-white focus:outline-none">
+                <i class="fas fa-bars text-xl"></i>
+            </button>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="md:hidden fixed inset-0 bg-gray-900 bg-opacity-50 z-40 hidden">
+            <div class="admin-sidebar text-white w-64 h-full overflow-y-auto">
+                <div class="flex justify-between items-center p-4 border-b border-purple-700">
+                    <span class="text-xl font-bold">Admin Menu</span>
+                    <button id="close-mobile-menu" class="text-white focus:outline-none">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <nav class="p-4 space-y-2">
+                    <a href="{% url 'admin_dashboard' %}" target="_blank" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-tachometer-alt mr-3"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="{% url 'admin_bookings' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/bookings/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-calendar-check mr-3"></i>
+                        <span>Bookings</span>
+                    </a>
+                    <a href="{% url 'admin_services' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/services/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-concierge-bell mr-3"></i>
+                        <span>Services</span>
+                    </a>
+                    <a href="{% url 'admin_users' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/users/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-users mr-3"></i>
+                        <span>Users</span>
+                    </a>
+                    <a href="{% url 'admin_contacts' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/contacts/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-envelope mr-3"></i>
+                        <span>Contacts</span>
+                    </a>
+                    <a href="{% url 'admin_gallery' %}" class="flex items-center px-4 py-2 rounded-md {% if request.path == '/dashboard/gallery/' %}bg-purple-700{% else %}hover:bg-purple-700{% endif %} transition-colors">
+                        <i class="fas fa-images mr-3"></i>
+                        <span>Gallery</span>
+                    </a>
+                    <div class="border-t border-purple-700 my-2"></div>
+                    <a href="{% url 'home' %}" target="_blank" class="flex items-center px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-home mr-3"></i>
+                        <span>Visit Website</span>
+                    </a>
+                    <a href="{% url 'account_logout' %}" class="flex items-center px-4 py-2 rounded-md hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-sign-out-alt mr-3"></i>
+                        <span>Logout</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="flex-1 overflow-x-hidden overflow-y-auto">
+            <div class="container mx-auto px-4 py-6">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+        // Mobile menu toggle
+        const mobileMenuButton = document.getElementById('mobile-menu-button');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const closeMobileMenu = document.getElementById('close-mobile-menu');
+        
+        if (mobileMenuButton && mobileMenu && closeMobileMenu) {
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.remove('hidden');
+            });
+            
+            closeMobileMenu.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        }
+        
+        // Loading overlay
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const forms = document.querySelectorAll('form');
+            
+            forms.forEach(form => {
+                form.addEventListener('submit', () => {
+                    loadingOverlay.classList.remove('hidden');
+                });
+            });
+            
+            // Hide loading overlay when page is fully loaded
+            window.addEventListener('load', () => {
+                loadingOverlay.classList.add('hidden');
+            });
+        });
+        
+        // Auto-hide toast messages
+        setTimeout(() => {
+            const toasts = document.querySelectorAll('.toast > div');
+            toasts.forEach(toast => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            });
+        }, 5000);
+    </script>
+</body>
+</html> 

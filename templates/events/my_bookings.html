@@ -1,0 +1,112 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}My Bookings - Reet Events{% endblock %}
+
+{% block content %}
+<div class="py-16 bg-purple-50">
+    <div class="container mx-auto px-4">
+        <h1 class="text-3xl font-bold text-center text-purple-900 mb-8">My Bookings</h1>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="bg-white rounded-lg shadow-lg p-4 mb-6 flex items-center {% if message.tags %}{{ message.tags }}{% endif %}">
+                    <div class="flex-shrink-0 mr-3">
+                        {% if message.tags == 'success' %}
+                            <i class="fas fa-check-circle text-green-500"></i>
+                        {% elif message.tags == 'error' %}
+                            <i class="fas fa-exclamation-circle text-red-500"></i>
+                        {% else %}
+                            <i class="fas fa-info-circle text-blue-500"></i>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm">{{ message }}</p>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        {% if bookings %}
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {% for booking in bookings %}
+                    <div class="bg-white rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        <div class="p-4 border-b border-gray-200 flex justify-between items-center bg-purple-100">
+                            <div>
+                                <h3 class="text-lg font-semibold text-purple-900">{{ booking.service.name }}</h3>
+                                <p class="text-sm text-gray-600">{{ booking.event_date|date:"F j, Y" }}</p>
+                            </div>
+                            <div class="px-3 py-1 rounded-full 
+                                {% if booking.status == 'confirmed' %}bg-green-100 text-green-800
+                                {% elif booking.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                {% else %}bg-red-100 text-red-800{% endif %}">
+                                <span class="text-xs font-semibold">{{ booking.get_status_display }}</span>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <div class="mb-4">
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-600">Time:</span>
+                                    <span class="text-sm font-medium">{{ booking.event_time|time:"g:i A" }}</span>
+                                </div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-600">Guests:</span>
+                                    <span class="text-sm font-medium">{{ booking.number_of_guests }}</span>
+                                </div>
+                                <div class="flex justify-between mb-1">
+                                    <span class="text-sm text-gray-600">Contact:</span>
+                                    <span class="text-sm font-medium">{{ booking.phone_number }}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-sm text-gray-600">Service Price:</span>
+                                    <span class="text-sm font-medium">₹{{ booking.total_price }}</span>
+                                </div>
+                                <div class="flex justify-between mt-2 pt-2 border-t border-gray-100">
+                                    <span class="text-sm text-gray-600">Payment:</span>
+                                    <span class="text-sm font-medium 
+                                        {% if booking.payment_status == 'paid' %}text-green-600
+                                        {% elif booking.payment_status == 'failed' %}text-red-600
+                                        {% else %}text-yellow-600{% endif %}">
+                                        {{ booking.get_payment_status_display }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex justify-between">
+                                <a href="{% url 'booking_detail' booking.id %}" class="bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-md text-sm transition-colors duration-300">
+                                    View Details
+                                </a>
+                                {% if booking.status == 'confirmed' and booking.payment_status == 'pending' %}
+                                    <a href="{% url 'initiate_payment' booking.id %}" class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md text-sm transition-colors duration-300">
+                                        Pay Now
+                                    </a>
+                                {% elif booking.status == 'pending' %}
+                                    <span class="text-yellow-600 text-sm">Awaiting admin confirmation</span>
+                                {% endif %}
+                            </div>
+                            {% if booking.status == 'pending' %}
+                                <div class="mt-4 flex justify-center">
+                                    <form method="post" action="{% url 'cancel_booking' booking.id %}" onsubmit="return confirm('Are you sure you want to cancel this booking?')">
+                                        {% csrf_token %}
+                                        <button type="submit" class="bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-md text-sm transition-colors duration-300">
+                                            Cancel Booking
+                                        </button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+                <div class="text-center">
+                    <i class="fas fa-calendar-times text-purple-400 text-5xl mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">No Bookings Found</h3>
+                    <p class="text-gray-600 mb-6">You don't have any bookings yet. Explore our services to book an event.</p>
+                    <a href="{% url 'services' %}" class="bg-purple-600 hover:bg-purple-700 text-white py-2 px-6 rounded-md transition-colors duration-300">
+                        Browse Services
+                    </a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

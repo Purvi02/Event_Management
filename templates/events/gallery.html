@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gallery - Reet Events{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="pt-24 pb-12 bg-purple-50">
+    <div class="max-w-7xl mx-auto px-4">
+        <h1 class="text-4xl md:text-5xl font-bold text-purple-900 text-center mb-6">Our Event Gallery</h1>
+        <p class="text-xl text-gray-600 text-center max-w-3xl mx-auto">
+            Explore our collection of beautifully executed events. Each image tells a story of creativity, 
+            dedication, and unforgettable moments we've created for our clients.
+        </p>
+    </div>
+</section>
+
+<!-- Event Categories -->
+<section class="py-8 bg-white">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="flex flex-wrap justify-center gap-4 mb-8">
+            <button class="px-6 py-2 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition" data-category="all">
+                All Events
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="wedding">
+                Weddings
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="engagement">
+                Engagement
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="mehendi">
+                Mehendi
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="haldi">
+                Haldi
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="birthday">
+                Birthday
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="anniversary">
+                Anniversary
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="baby_shower">
+                Baby Shower
+            </button>
+            <button class="px-6 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition" data-category="corporate">
+                Corporate
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- Gallery Grid -->
+<section class="py-12 bg-gray-50">
+    <div class="max-w-7xl mx-auto px-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="gallery-grid">
+            {% for item in gallery_items %}
+            <div class="group relative overflow-hidden rounded-lg shadow-lg bg-white transform hover:-translate-y-2 transition duration-300" data-category="{{ item.category }}">
+                {% if item.image %}
+                    <img src="{{ item.image.url }}" alt="{{ item.title }}" 
+                         class="w-full h-80 object-cover transform group-hover:scale-110 transition duration-500">
+                {% else %}
+                    <img src="{% static 'images/placeholder.jpg' %}" alt="{{ item.title }}"
+                         class="w-full h-80 object-cover transform group-hover:scale-110 transition duration-500">
+                {% endif %}
+                <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition duration-300">
+                    <div class="absolute bottom-0 left-0 right-0 p-6 text-white">
+                        <span class="inline-block px-3 py-1 bg-purple-600 rounded-full text-sm mb-2">
+                            {{ item.get_category_display }}
+                        </span>
+                        <h3 class="text-2xl font-bold mb-2">{{ item.title }}</h3>
+                        <p class="text-sm">{{ item.description }}</p>
+                        <div class="mt-4 flex items-center text-sm">
+                            <i class="fas fa-calendar-alt mr-2"></i>
+                            <span>{{ item.created_at|date:"F Y" }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if gallery_items.has_other_pages %}
+        <div class="mt-12 flex justify-center">
+            <nav class="inline-flex rounded-md shadow">
+                {% if gallery_items.has_previous %}
+                <a href="?page={{ gallery_items.previous_page_number }}" 
+                   class="px-3 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Previous
+                </a>
+                {% endif %}
+
+                {% for num in gallery_items.paginator.page_range %}
+                    {% if gallery_items.number == num %}
+                    <span class="px-3 py-2 border border-gray-300 bg-purple-50 text-sm font-medium text-purple-700">
+                        {{ num }}
+                    </span>
+                    {% else %}
+                    <a href="?page={{ num }}" 
+                       class="px-3 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        {{ num }}
+                    </a>
+                    {% endif %}
+                {% endfor %}
+
+                {% if gallery_items.has_next %}
+                <a href="?page={{ gallery_items.next_page_number }}" 
+                   class="px-3 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Next
+                </a>
+                {% endif %}
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Category filtering
+        const categoryButtons = document.querySelectorAll('[data-category]');
+        const galleryItems = document.querySelectorAll('#gallery-grid > div');
+
+        categoryButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                // Update active button
+                categoryButtons.forEach(btn => {
+                    btn.classList.remove('bg-purple-600', 'text-white');
+                    btn.classList.add('bg-purple-100', 'text-purple-700');
+                });
+                button.classList.remove('bg-purple-100', 'text-purple-700');
+                button.classList.add('bg-purple-600', 'text-white');
+
+                const selectedCategory = button.dataset.category;
+                
+                galleryItems.forEach(item => {
+                    if (selectedCategory === 'all' || item.dataset.category === selectedCategory) {
+                        item.style.display = 'block';
+                        item.style.opacity = '0';
+                        setTimeout(() => {
+                            item.style.opacity = '1';
+                        }, 50);
+                    } else {
+                        item.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Image hover effect
+        galleryItems.forEach(item => {
+            const img = item.querySelector('img');
+            if (img) {
+                item.addEventListener('mouseenter', () => {
+                    img.style.transform = 'scale(1.1)';
+                });
+                item.addEventListener('mouseleave', () => {
+                    img.style.transform = 'scale(1)';
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}

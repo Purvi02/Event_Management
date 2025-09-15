@@ -1,0 +1,615 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Book {{ service.name }} - Reet Events{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-16">
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mb-6 p-4 {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} rounded-md">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div class="md:flex">
+            <div class="md:w-1/2 bg-purple-100">
+                <div class="h-64 md:h-full relative">
+                    {% if service.has_image %}
+                        <img src="{{ service.image.url }}" alt="{{ service.name }}" class="absolute h-full w-full object-cover">
+                    {% else %}
+                        <img src="{{ service.get_image_url }}" alt="{{ service.name }}" class="absolute h-full w-full object-cover">
+                    {% endif %}
+                    <div class="absolute inset-0 bg-purple-900 bg-opacity-30 flex items-end">
+                        <div class="p-6 text-white">
+                            <h2 class="text-2xl font-bold mb-2">{{ service.name }}</h2>
+                            <p class="mb-2 text-purple-100">{{ service.get_category_display }}</p>
+                            <p class="text-xl font-semibold">₹{{ service.price }} <span class="text-sm font-normal">per guest</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="md:w-1/2 p-6 md:p-10">
+                <h2 class="text-2xl font-bold text-purple-900 mb-6">Book Your Event</h2>
+                <form method="post" class="space-y-6" id="booking-form">
+                    {% csrf_token %}
+                    
+                    <div>
+                        <label for="event_date" class="block text-sm font-medium text-gray-700 mb-1">Event Date</label>
+                        <input type="date" id="event_date" name="event_date" 
+                               required
+                               class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500">
+                        <p class="mt-1 text-sm text-gray-500">Please select a date between tomorrow and 3 months from now</p>
+                        <!--<p class="mt-1 text-sm text-red-500 error-message hidden" id="date-error"></p> -->
+                    </div>
+                    
+                    <div>
+                        <label for="event_time" class="block text-sm font-medium text-gray-700 mb-1">Event Time</label>
+                        <div class="relative">
+                            <input type="time" id="event_time" name="event_time" required
+                                   class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500 appearance-none">
+                            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                                <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
+                                </svg>
+                            </div>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-500">Select your preferred event time</p>
+                        <p class="mt-1 text-sm text-red-500 error-message hidden" id="time-error"></p>
+                    </div>
+                    
+                    <div>
+                        <label for="number_of_guests" class="block text-sm font-medium text-gray-700 mb-1">Number of Guests</label>
+                        <div class="flex items-center">
+                            <input type="number" id="number_of_guests" name="number_of_guests" min="1" required
+                                  class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500"
+                                  oninput="calculateTotal()">
+                        </div>
+                        <p class="mt-1 text-sm text-red-500 error-message hidden" id="guests-error"></p>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="phone_number" class="block text-sm font-medium text-gray-700">Phone Number</label>
+                        <input type="tel" name="phone_number" id="phone_number" required
+                               class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500"
+                               placeholder="Enter your 10-digit mobile number"
+                               pattern="[0-9]*"
+                               inputmode="numeric"
+                               maxlength="10"
+                               onkeypress="return event.charCode >= 48 && event.charCode <= 57"
+                               oninput="this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10)"
+                               onpaste="event.preventDefault(); const pastedText = (event.clipboardData || window.clipboardData).getData('text'); this.value = pastedText.replace(/[^0-9]/g, '').substring(0, 10);">
+                        <p class="mt-1 text-sm text-gray-500">Enter a 10-digit mobile number (numbers only)</p>
+                        <p class="mt-1 text-sm text-red-500 error-message hidden" id="phone-error"></p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="location" class="block text-sm font-medium text-gray-700">Event Location</label>
+                        <input type="text" name="location" id="location" required
+                               class="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-purple-500 focus:border-purple-500"
+                               pattern="[A-Za-z\s,.-]+"
+                               onkeypress="return (event.charCode >= 65 && event.charCode <= 90) || (event.charCode >= 97 && event.charCode <= 122) || event.charCode === 32 || event.charCode === 44 || event.charCode === 46 || event.charCode === 45"
+                               oninput="this.value = this.value.replace(/[^A-Za-z\s,.-]/g, '')"
+                               onpaste="event.preventDefault(); const pastedText = (event.clipboardData || window.clipboardData).getData('text'); this.value = pastedText.replace(/[^A-Za-z\s,.-]/g, '');">
+                        <p class="mt-1 text-sm text-gray-500">Enter venue address using letters, spaces, and basic punctuation (.,-)</p>
+                        <p class="mt-1 text-sm text-red-500 error-message hidden" id="location-error"></p>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <button type="submit" class="w-full bg-purple-600 text-white py-3 px-4 rounded-md font-medium hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500">
+                            Proceed to Payment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-8">
+        <h3 class="text-xl font-bold text-purple-900 mb-4">Service Description</h3>
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <p class="text-gray-700">{{ service.description }}</p>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom time input styling */
+input[type="time"] {
+    appearance: none;
+    -webkit-appearance: none;
+    background-color: white;
+    padding-right: 2.5rem;
+}
+
+input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+}
+
+/* Custom time picker styles */
+.time-picker-container {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.375rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    z-index: 50;
+    display: none;
+    margin-top: 0.25rem;
+}
+
+.time-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    padding: 0.75rem;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.time-option {
+    padding: 0.5rem;
+    text-align: center;
+    border-radius: 0.25rem;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.time-option:hover {
+    background-color: #f3f4f6;
+}
+
+.time-option.selected {
+    background-color: #8b5cf6;
+    color: white;
+}
+
+.time-option.disabled {
+    color: #9ca3af;
+    cursor: not-allowed;
+    background-color: #f3f4f6;
+}
+</style>
+
+<script>
+function calculateTotal() {
+    const guestCount = document.getElementById('number_of_guests').value;
+    const pricePerGuest = {{ service.price }};
+    const totalPrice = guestCount * pricePerGuest;
+    document.getElementById('totalPrice').textContent = '₹' + totalPrice.toFixed(2);
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Set date range (2 days from now to 3 months from now)
+    const today = new Date();
+    const minDate = new Date(today);
+    minDate.setDate(minDate.getDate() + 2);  // Changed from 1 to 2 days
+    const minDateFormatted = minDate.toISOString().split('T')[0];
+    
+    const threeMonthsFromNow = new Date(today);
+    threeMonthsFromNow.setMonth(threeMonthsFromNow.getMonth() + 3);
+    const threeMonthsFormatted = threeMonthsFromNow.toISOString().split('T')[0];
+    
+    const dateInput = document.getElementById('event_date');
+    
+    // Set min and max attributes
+    dateInput.setAttribute('min', minDateFormatted);
+    dateInput.setAttribute('max', threeMonthsFormatted);
+    
+    // Set default value to minimum date
+    dateInput.value = minDateFormatted;
+    
+    // Function to validate date is within range
+    function validateDate(date) {
+        if (date <= today || date < minDate) {
+            return { valid: false, message: 'Please select a date at least 2 days in advance', value: minDateFormatted };
+        } else if (date > threeMonthsFromNow) {
+            return { valid: false, message: 'Please select a date within the next 3 months', value: threeMonthsFormatted };
+        }
+        return { valid: true };
+    }
+    
+    // Prevent selecting dates outside the range
+    dateInput.addEventListener('change', function(e) {
+        const selectedDate = new Date(this.value);
+        const validation = validateDate(selectedDate);
+        
+        if (!validation.valid) {
+            document.getElementById('date-error').textContent = validation.message;
+            document.getElementById('date-error').classList.remove('hidden');
+            this.value = validation.value;
+        } else {
+            document.getElementById('date-error').classList.add('hidden');
+        }
+    });
+    
+    // Additional check on input
+    dateInput.addEventListener('input', function(e) {
+        const selectedDate = new Date(this.value);
+        const validation = validateDate(selectedDate);
+        
+        if (!validation.valid) {
+            document.getElementById('date-error').textContent = validation.message;
+            document.getElementById('date-error').classList.remove('hidden');
+            this.value = validation.value;
+        } else {
+            document.getElementById('date-error').classList.add('hidden');
+        }
+    });
+    
+    // Disable dates outside the range
+    const validateDateRange = function() {
+        const today = new Date();
+        const minDate = new Date(today);
+        minDate.setDate(minDate.getDate() + 2);  // Changed from 1 to 2 days
+        const minDateFormatted = minDate.toISOString().split('T')[0];
+        
+        const threeMonthsFromNow = new Date(today);
+        threeMonthsFromNow.setMonth(threeMonthsFromNow.getMonth() + 3);
+        const threeMonthsFormatted = threeMonthsFromNow.toISOString().split('T')[0];
+        
+        // Set min and max attributes
+        dateInput.setAttribute('min', minDateFormatted);
+        dateInput.setAttribute('max', threeMonthsFormatted);
+        
+        // If current value is outside the range, fix it
+        const currentValue = new Date(dateInput.value);
+        const validation = validateDate(currentValue);
+        
+        if (!validation.valid) {
+            document.getElementById('date-error').textContent = validation.message;
+            document.getElementById('date-error').classList.remove('hidden');
+            dateInput.value = validation.value;
+        } else {
+            document.getElementById('date-error').classList.add('hidden');
+        }
+    };
+    
+    // Call on page load and every second
+    validateDateRange();
+    setInterval(validateDateRange, 1000);
+    
+    // Additional protection: override the date picker's native behavior
+    dateInput.addEventListener('keydown', function(e) {
+        // Allow only numbers, backspace, and delete
+        if (!/^\d$/.test(e.key) && !['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.key)) {
+            e.preventDefault();
+        }
+    });
+    
+    // Create a custom date picker that excludes today
+    const createCustomDatePicker = function() {
+        // Create a container for the custom date picker
+        const datePickerContainer = document.createElement('div');
+        datePickerContainer.className = 'custom-date-picker hidden absolute z-10 bg-white border border-gray-300 rounded-md shadow-lg p-4 mt-1';
+        datePickerContainer.style.width = dateInput.offsetWidth + 'px';
+        
+        // Create a calendar grid
+        const calendarGrid = document.createElement('div');
+        calendarGrid.className = 'grid grid-cols-7 gap-1';
+        
+        // Add day headers
+        const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        days.forEach(day => {
+            const dayHeader = document.createElement('div');
+            dayHeader.className = 'text-center text-sm font-medium text-gray-700';
+            dayHeader.textContent = day;
+            calendarGrid.appendChild(dayHeader);
+        });
+        
+        // Add date cells
+        const currentDate = new Date();
+        const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        const lastDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+        
+        // Add empty cells for days before the first day of the month
+        for (let i = 0; i < firstDayOfMonth.getDay(); i++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'h-8';
+            calendarGrid.appendChild(emptyCell);
+        }
+        
+        // Add date cells
+        for (let i = 1; i <= lastDayOfMonth.getDate(); i++) {
+            const dateCell = document.createElement('div');
+            dateCell.className = 'text-center h-8 flex items-center justify-center cursor-pointer hover:bg-purple-100 rounded';
+            
+            // Check if this date is today or in the past
+            const cellDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), i);
+            if (cellDate <= today) {
+                // Instead of showing today's date, create an empty cell
+                dateCell.classList.add('invisible');
+                dateCell.textContent = i;
+            } else if (cellDate > threeMonthsFromNow) {
+                dateCell.classList.add('text-gray-300');
+                dateCell.classList.remove('cursor-pointer', 'hover:bg-purple-100');
+                dateCell.textContent = i;
+            } else {
+                dateCell.textContent = i;
+                dateCell.addEventListener('click', function() {
+                    const selectedDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), i);
+                    const formattedDate = selectedDate.toISOString().split('T')[0];
+                    dateInput.value = formattedDate;
+                    datePickerContainer.classList.add('hidden');
+                    document.getElementById('date-error').classList.add('hidden');
+                });
+            }
+            
+            calendarGrid.appendChild(dateCell);
+        }
+        
+        datePickerContainer.appendChild(calendarGrid);
+        dateInput.parentNode.appendChild(datePickerContainer);
+        
+        // Show the custom date picker when the input is clicked
+        dateInput.addEventListener('click', function(e) {
+            e.preventDefault();
+            datePickerContainer.classList.remove('hidden');
+        });
+        
+        // Hide the custom date picker when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!datePickerContainer.contains(e.target) && e.target !== dateInput) {
+                datePickerContainer.classList.add('hidden');
+            }
+        });
+    };
+    
+    // Call the function to create the custom date picker
+    createCustomDatePicker();
+    
+    // Form validation
+    const form = document.getElementById('booking-form');
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        let isValid = true;
+        
+        // Validate date
+        const selectedDate = new Date(dateInput.value);
+        const dateValidation = validateDate(selectedDate);
+        if (!dateValidation.valid) {
+            document.getElementById('date-error').textContent = dateValidation.message;
+            document.getElementById('date-error').classList.remove('hidden');
+            isValid = false;
+        } else {
+            document.getElementById('date-error').classList.add('hidden');
+        }
+        
+        // Validate time
+        const timeInput = document.getElementById('event_time');
+        if (!timeInput.value) {
+            document.getElementById('time-error').textContent = 'Please select an event time';
+            document.getElementById('time-error').classList.remove('hidden');
+            isValid = false;
+        } else {
+            document.getElementById('time-error').classList.add('hidden');
+        }
+        
+        // Validate number of guests
+        const guestsInput = document.getElementById('number_of_guests');
+        if (!guestsInput.value || guestsInput.value < 1) {
+            document.getElementById('guests-error').textContent = 'Please enter a valid number of guests (minimum 1)';
+            document.getElementById('guests-error').classList.remove('hidden');
+            isValid = false;
+        } else {
+            document.getElementById('guests-error').classList.add('hidden');
+        }
+        
+        // Validate phone number
+        const phoneInput = document.getElementById('phone_number');
+        const phonePattern = /^[6-9]\d{9}$/;
+        if (!phoneInput.value || !phonePattern.test(phoneInput.value)) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('phone-error');
+            errorDiv.textContent = 'Please enter a valid Indian phone number (10 digits starting with 6-9)';
+            errorDiv.classList.remove('hidden');
+            phoneInput.classList.add('border-red-500');
+            phoneInput.focus();
+            isValid = false;
+        } else {
+            document.getElementById('phone-error').classList.add('hidden');
+        }
+        
+        // Location validation
+        const locationInput = document.getElementById('location');
+        const locationValue = locationInput.value;
+        if (!locationValue || locationValue.length < 10 || locationValue.length > 500) {
+            e.preventDefault();
+            const errorDiv = document.getElementById('location-error');
+            if (!locationValue) {
+                errorDiv.textContent = 'Please enter the event location';
+            } else if (locationValue.length < 10) {
+                errorDiv.textContent = 'Please enter a complete address (minimum 10 characters)';
+            } else {
+                errorDiv.textContent = 'Address is too long (maximum 500 characters)';
+            }
+            errorDiv.classList.remove('hidden');
+            locationInput.classList.add('border-red-500');
+            locationInput.focus();
+            return false;
+        }
+        
+        if (isValid) {
+            form.submit();
+        } else {
+            // Scroll to the first error
+            const firstError = document.querySelector('.error-message:not(.hidden)');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+    });
+    
+    calculateTotal();
+
+    // Add this after the DOMContentLoaded event listener
+    function initializeTimePicker() {
+        const timeInput = document.getElementById('event_time');
+        const timePickerContainer = document.createElement('div');
+        timePickerContainer.className = 'time-picker-container';
+        timePickerContainer.innerHTML = '<div class="time-picker-grid"></div>';
+        
+        // Generate time options (30-minute intervals for all 24 hours)
+        const timeGrid = timePickerContainer.querySelector('.time-picker-grid');
+        
+        for (let hour = 0; hour < 24; hour++) {
+            for (let minute of ['00', '30']) {
+                const timeOption = document.createElement('div');
+                timeOption.className = 'time-option';
+                const displayHour = hour > 12 ? hour - 12 : (hour === 0 ? 12 : hour);
+                const ampm = hour >= 12 ? 'PM' : 'AM';
+                timeOption.textContent = `${displayHour}:${minute} ${ampm}`;
+                
+                // Set the actual value in 24-hour format
+                const value = `${hour.toString().padStart(2, '0')}:${minute}`;
+                timeOption.dataset.value = value;
+                
+                timeOption.addEventListener('click', function() {
+                    timeInput.value = value;
+                    timePickerContainer.style.display = 'none';
+                    // Remove selected class from all options
+                    document.querySelectorAll('.time-option').forEach(opt => opt.classList.remove('selected'));
+                    // Add selected class to clicked option
+                    this.classList.add('selected');
+                });
+                
+                timeGrid.appendChild(timeOption);
+            }
+        }
+        
+        // Insert the time picker after the input
+        timeInput.parentNode.appendChild(timePickerContainer);
+        
+        // Show/hide time picker on input click
+        timeInput.addEventListener('click', function(e) {
+            e.preventDefault();
+            const isVisible = timePickerContainer.style.display === 'block';
+            timePickerContainer.style.display = isVisible ? 'none' : 'block';
+            
+            // Highlight the currently selected time
+            if (timeInput.value) {
+                document.querySelectorAll('.time-option').forEach(opt => {
+                    opt.classList.remove('selected');
+                    if (opt.dataset.value === timeInput.value) {
+                        opt.classList.add('selected');
+                    }
+                });
+            }
+        });
+        
+        // Close time picker when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!timeInput.contains(e.target) && !timePickerContainer.contains(e.target)) {
+                timePickerContainer.style.display = 'none';
+            }
+        });
+        
+        // Update time picker when input value changes
+        timeInput.addEventListener('change', function() {
+            document.querySelectorAll('.time-option').forEach(opt => {
+                opt.classList.remove('selected');
+                if (opt.dataset.value === this.value) {
+                    opt.classList.add('selected');
+                }
+            });
+        });
+    }
+
+    // Add this to your existing DOMContentLoaded event listener
+    initializeTimePicker();
+
+    // Phone number validation
+    const phoneInput = document.getElementById('phone_number');
+    
+    // Prevent non-numeric input
+    phoneInput.addEventListener('keypress', function(e) {
+        if (e.key < '0' || e.key > '9') {
+            e.preventDefault();
+        }
+    });
+    
+    // Handle input to remove any non-numeric characters
+    phoneInput.addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^0-9]/g, '').substring(0, 10);
+        
+        // Validate phone number format
+        const phonePattern = /^[6-9]\d{9}$/;
+        const errorDiv = document.getElementById('phone-error');
+        
+        if (this.value.length > 0) {
+            if (!phonePattern.test(this.value)) {
+                errorDiv.textContent = 'Please enter a valid Indian phone number (10 digits starting with 6-9)';
+                errorDiv.classList.remove('hidden');
+                this.classList.add('border-red-500');
+            } else {
+                errorDiv.classList.add('hidden');
+                this.classList.remove('border-red-500');
+            }
+        } else {
+            errorDiv.classList.add('hidden');
+            this.classList.remove('border-red-500');
+        }
+    });
+    
+    // Handle paste event
+    phoneInput.addEventListener('paste', function(e) {
+        e.preventDefault();
+        const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+        this.value = pastedText.replace(/[^0-9]/g, '').substring(0, 10);
+    });
+
+    // Location validation
+    const locationInput = document.getElementById('location');
+    
+    // Prevent numeric input
+    locationInput.addEventListener('keypress', function(e) {
+        // Allow only letters, spaces, and basic punctuation
+        const allowedChars = /[A-Za-z\s,.-]/;
+        if (!allowedChars.test(e.key)) {
+            e.preventDefault();
+        }
+    });
+    
+    // Handle input to remove any numeric characters
+    locationInput.addEventListener('input', function(e) {
+        this.value = this.value.replace(/[^A-Za-z\s,.-]/g, '');
+        
+        // Validate location format
+        const errorDiv = document.getElementById('location-error');
+        
+        if (this.value.length > 0) {
+            if (this.value.length < 10) {
+                errorDiv.textContent = 'Please enter a complete address (minimum 10 characters)';
+                errorDiv.classList.remove('hidden');
+                this.classList.add('border-red-500');
+            } else if (this.value.length > 500) {
+                errorDiv.textContent = 'Address is too long (maximum 500 characters)';
+                errorDiv.classList.remove('hidden');
+                this.classList.add('border-red-500');
+            } else {
+                errorDiv.classList.add('hidden');
+                this.classList.remove('border-red-500');
+            }
+        } else {
+            errorDiv.classList.add('hidden');
+            this.classList.remove('border-red-500');
+        }
+    });
+    
+    // Handle paste event
+    locationInput.addEventListener('paste', function(e) {
+        e.preventDefault();
+        const pastedText = (e.clipboardData || window.clipboardData).getData('text');
+        this.value = pastedText.replace(/[^A-Za-z\s,.-]/g, '');
+    });
+});
+</script>
+{% endblock %} 

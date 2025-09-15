@@ -1,0 +1,18 @@
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Subject: [example.com] Please Confirm Your E-mail Address for
+From: noreply@reetevents.com
+To: purvithacker@gmail.com
+Date: Sat, 05 Apr 2025 20:51:51 -0000
+Message-ID: <174388631121.5944.1046319491306781828@PurviThakkar06>
+
+Hello from example.com!
+
+You're receiving this e-mail because user  has given your e-mail address to register an account on example.com.
+
+To confirm this is correct, go to http://127.0.0.1:8000/accounts/confirm-email/NQ:1u1AUZ:mLGi4hLsk9c3TBLgimOUaVyRezBY8L0weR8C-yNoX8w/
+
+Thank you from example.com!
+example.com
+-------------------------------------------------------------------------------

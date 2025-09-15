@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment - Reet Events{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-16">
+    <div class="bg-white rounded-lg shadow-lg overflow-hidden">
+        <div class="px-6 py-8 sm:p-10">
+            <h2 class="text-3xl font-bold text-purple-900 mb-8">Complete Your Payment</h2>
+            
+            <div class="mb-8 bg-purple-50 rounded p-6">
+                <h3 class="text-lg font-semibold text-purple-900 mb-4">Booking Summary</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <p class="text-gray-600">Service: <span class="font-semibold text-gray-900">{{ booking.service.name }}</span></p>
+                        <p class="text-gray-600">Date: <span class="font-semibold text-gray-900">{{ booking.event_date|date:"F d, Y" }}</span></p>
+                        <p class="text-gray-600">Time: <span class="font-semibold text-gray-900">{{ booking.event_time }}</span></p>
+                    </div>
+                    <div>
+                        <p class="text-gray-600">Guests: <span class="font-semibold text-gray-900">{{ booking.number_of_guests }}</span></p>
+                        <p class="text-gray-600">Contact: <span class="font-semibold text-gray-900">{{ booking.phone_number }}</span></p>
+                        <p class="text-purple-700 font-bold text-xl">Amount: ₹{{ booking.total_price }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-white p-6 rounded-lg">
+                <h3 class="text-lg font-semibold text-purple-900 mb-4">Payment Details</h3>
+                
+                <form method="POST" action="{% url 'payment_callback' %}" id="payment-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="order_id" value="{{ payment_details.order_id }}">
+                    
+                    <div class="mb-6">
+                        <label for="card_name" class="block text-sm font-medium text-gray-700 mb-1">Name on Card</label>
+                        <input type="text" id="card_name" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500" value="{{ payment_details.customer_name }}" readonly>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label for="card_number" class="block text-sm font-medium text-gray-700 mb-1">Card Number</label>
+                        <input type="text" id="card_number" name="card_number" placeholder="4111 1111 1111 1111" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">For demo, use: 4111 1111 1111 1111</p>
+                        <p class="text-xs text-red-500 mt-1 error-message hidden"></p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label for="card_expiry" class="block text-sm font-medium text-gray-700 mb-1">Expiry Date</label>
+                            <input type="text" id="card_expiry" name="card_expiry" placeholder="MM/YY" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500">
+                            <p class="text-xs text-red-500 mt-1 error-message hidden"></p>
+                        </div>
+                        <div>
+                            <label for="card_cvv" class="block text-sm font-medium text-gray-700 mb-1">CVV</label>
+                            <input type="text" id="card_cvv" name="card_cvv" placeholder="123" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-purple-500 focus:border-purple-500">
+                            <p class="text-xs text-red-500 mt-1 error-message hidden"></p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-center">
+                        <button type="submit" class="bg-purple-600 text-white py-3 px-8 rounded-lg text-lg font-semibold hover:bg-purple-700 transition shadow-md">
+                            <i class="fas fa-credit-card mr-2"></i> Pay Now ₹{{ payment_details.amount }}
+                        </button>
+                    </div>
+                </form>
+                
+            
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-6 text-center">
+        <a href="{% url 'my_bookings' %}" class="text-purple-600 hover:text-purple-700">
+            <i class="fas fa-arrow-left mr-1"></i> Back to My Bookings
+        </a>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('payment-form');
+    const cardInput = document.getElementById('card_number');
+    const expiryInput = document.getElementById('card_expiry');
+    const cvvInput = document.getElementById('card_cvv');
+    
+    // Format card number with spaces
+    cardInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        let formattedValue = '';
+        
+        for(let i = 0; i < value.length; i++) {
+            if(i > 0 && i % 4 === 0) {
+                formattedValue += ' ';
+            }
+            formattedValue += value[i];
+        }
+        
+        e.target.value = formattedValue;
+        
+        // Show error if not 16 digits
+        const errorElement = cardInput.nextElementSibling.nextElementSibling;
+        if (value.length !== 16) {
+            errorElement.textContent = 'Card number must be 16 digits';
+            errorElement.classList.remove('hidden');
+            cardInput.classList.add('border-red-500');
+        } else {
+            errorElement.classList.add('hidden');
+            cardInput.classList.remove('border-red-500');
+        }
+    });
+    
+    // Format expiry date
+    expiryInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        
+        if (value.length >= 2) {
+            const month = value.substring(0, 2);
+            const year = value.substring(2, 4);
+            
+            // Validate month
+            if (parseInt(month) > 12) {
+                value = '12' + year;
+            }
+            
+            if (value.length >= 2) {
+                value = month + (value.length > 2 ? '/' + year : '');
+            }
+        }
+        
+        e.target.value = value;
+        
+        // Validate expiry date
+        const errorElement = expiryInput.nextElementSibling;
+        if (value.length === 5) {
+            const [month, year] = value.split('/');
+            const currentDate = new Date();
+            const currentYear = currentDate.getFullYear() % 100;
+            const currentMonth = currentDate.getMonth() + 1;
+            
+            if (parseInt(year) < currentYear || 
+                (parseInt(year) === currentYear && parseInt(month) < currentMonth)) {
+                errorElement.textContent = 'Card has expired';
+                errorElement.classList.remove('hidden');
+                expiryInput.classList.add('border-red-500');
+            } else {
+                errorElement.classList.add('hidden');
+                expiryInput.classList.remove('border-red-500');
+            }
+        }
+    });
+    
+    // Format CVV
+    cvvInput.addEventListener('input', function(e) {
+        let value = e.target.value.replace(/\D/g, '');
+        e.target.value = value.substring(0, 3);
+        
+        // Validate CVV
+        const errorElement = cvvInput.nextElementSibling;
+        if (value.length !== 3) {
+            errorElement.textContent = 'CVV must be 3 digits';
+            errorElement.classList.remove('hidden');
+            cvvInput.classList.add('border-red-500');
+        } else {
+            errorElement.classList.add('hidden');
+            cvvInput.classList.remove('border-red-500');
+        }
+    });
+    
+    // Form submission validation
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Validate card number
+        const cardValue = cardInput.value.replace(/\s/g, '');
+        if (cardValue.length !== 16) {
+            isValid = false;
+            const errorElement = cardInput.nextElementSibling.nextElementSibling;
+            errorElement.textContent = 'Please enter a valid 16-digit card number';
+            errorElement.classList.remove('hidden');
+            cardInput.classList.add('border-red-500');
+        }
+        
+        // Validate expiry date
+        const expiryValue = expiryInput.value;
+        if (expiryValue.length !== 5) {
+            isValid = false;
+            const errorElement = expiryInput.nextElementSibling;
+            errorElement.textContent = 'Please enter a valid expiry date (MM/YY)';
+            errorElement.classList.remove('hidden');
+            expiryInput.classList.add('border-red-500');
+        }
+        
+        // Validate CVV
+        const cvvValue = cvvInput.value;
+        if (cvvValue.length !== 3) {
+            isValid = false;
+            const errorElement = cvvInput.nextElementSibling;
+            errorElement.textContent = 'Please enter a valid 3-digit CVV';
+            errorElement.classList.remove('hidden');
+            cvvInput.classList.add('border-red-500');
+        }
+        
+        if (!isValid) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %} 

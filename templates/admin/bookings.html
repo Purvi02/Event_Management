@@ -1,0 +1,146 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Admin Bookings - Reet Events{% endblock %}
+
+{% block content %}
+<div class="py-6">
+    <h1 class="text-2xl font-bold text-gray-900 mb-8">Bookings Management</h1>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mt-4 p-4 {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} rounded-md">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="mt-8 flex flex-col">
+        <div class="-my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+            <div class="py-2 align-middle inline-block min-w-full sm:px-6 lg:px-8">
+                <div class="shadow overflow-hidden border-b border-gray-200 sm:rounded-lg">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Customer</th>
+                                <th>Service</th>
+                                <th>Event Details</th>
+                                <th>Status</th>
+                                <th>Payment</th>
+                                <th>Price</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div>
+                                                <div class="text-sm font-medium text-gray-900">
+                                                    {{ booking.user.get_full_name|default:booking.user.username }}
+                                                </div>
+                                                <div class="text-sm text-gray-500">{{ booking.phone_number }}</div>
+                                                <div class="text-sm text-gray-500">{{ booking.user.email }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">{{ booking.service.name }}</div>
+                                        <div class="text-sm text-gray-500">{{ booking.service.get_category_display }}</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">{{ booking.event_date|date:"M d, Y" }}</div>
+                                        <div class="text-sm text-gray-500">{{ booking.event_time|time:"g:i A" }}</div>
+                                        <div class="text-sm text-gray-500">{{ booking.number_of_guests }} guests</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="status-badge 
+                                            {% if booking.status == 'confirmed' %}status-confirmed
+                                            {% elif booking.status == 'pending' %}status-pending
+                                            {% else %}status-cancelled{% endif %}">
+                                            {{ booking.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="status-badge 
+                                            {% if booking.payment_status == 'paid' %}status-confirmed
+                                            {% elif booking.payment_status == 'failed' %}status-cancelled
+                                            {% elif booking.payment_status == 'refunded' %}bg-blue-100 text-blue-800
+                                            {% else %}status-pending{% endif %}">
+                                            {{ booking.get_payment_status_display }}
+                                        </span>
+                                        {% if booking.payment_id %}
+                                            <div class="text-xs text-gray-500 mt-1">ID: {{ booking.payment_id|truncatechars:10 }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        ₹{{ booking.total_price }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        {% if booking.status == 'pending' %}
+                                            <form method="post" class="inline">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                                                <input type="hidden" name="action" value="confirm">
+                                                <button type="submit" class="btn-success text-xs py-1">
+                                                    Confirm
+                                                </button>
+                                            </form>
+                                            <form method="post" class="inline ml-2" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                                                <input type="hidden" name="action" value="cancel">
+                                                <button type="submit" class="btn-danger text-xs py-1">
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        {% elif booking.status == 'confirmed' and booking.payment_status != 'paid' %}
+                                            <form method="post" class="inline" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="booking_id" value="{{ booking.id }}">
+                                                <input type="hidden" name="action" value="cancel">
+                                                <button type="submit" class="btn-danger text-xs py-1">
+                                                    Cancel
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="7" class="px-6 py-4 text-center text-gray-500">
+                                        No bookings found
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if bookings.has_other_pages %}
+        <div class="mt-4 flex justify-center">
+            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                {% if bookings.has_previous %}
+                    <a href="?page={{ bookings.previous_page_number }}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Previous</a>
+                {% endif %}
+                
+                {% for i in bookings.paginator.page_range %}
+                    {% if bookings.number == i %}
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-purple-50 text-sm font-medium text-purple-600">{{ i }}</span>
+                    {% else %}
+                        <a href="?page={{ i }}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{ i }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if bookings.has_next %}
+                    <a href="?page={{ bookings.next_page_number }}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Next</a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %} 

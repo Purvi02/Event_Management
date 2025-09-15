@@ -1,0 +1,28 @@
+<div class="bg-white rounded-lg shadow-md overflow-hidden {{ additional_classes }}">
+    {% if image %}
+        <div class="relative h-48">
+            <img src="{{ image }}" alt="{{ title }}" class="w-full h-full object-cover">
+            {% if badge %}
+                <div class="absolute top-4 right-4 bg-primary text-white px-3 py-1 rounded-full text-sm font-medium">
+                    {{ badge }}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="p-6">
+        {% if title %}
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">{{ title }}</h3>
+        {% endif %}
+        {% if subtitle %}
+            <p class="text-gray-600 text-sm mb-4">{{ subtitle }}</p>
+        {% endif %}
+        {% if content %}
+            <div class="text-gray-700 mb-4">{{ content|safe }}</div>
+        {% endif %}
+        {% if footer %}
+            <div class="flex justify-between items-center">
+                {{ footer|safe }}
+            </div>
+        {% endif %}
+    </div>
+</div> 

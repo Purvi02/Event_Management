@@ -1,0 +1,330 @@
+{% extends 'admin/base_admin.html' %}
+{% load static %}
+
+{% block title %}Admin Users - Reet Events{% endblock %}
+
+{% block content %}
+<div class="py-6">
+    <h1 class="text-2xl font-bold text-gray-900 mb-8">Users Management</h1>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="mt-4 p-4 {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %} rounded-md">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Users Search & Filter -->
+    <div class="bg-white shadow rounded-lg mb-6 p-4">
+        <form method="get" class="flex flex-col md:flex-row gap-4">
+            <div class="flex-grow">
+                <label for="search" class="sr-only">Search</label>
+                <div class="relative rounded-md shadow-sm">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-gray-400"></i>
+                    </div>
+                    <input type="text" name="search" id="search" value="{{ request.GET.search|default:'' }}"
+                           class="admin-input pl-10" placeholder="Search by name, email, or phone number">
+                </div>
+            </div>
+            <div class="w-full md:w-48">
+                <select name="spending" id="spending" class="admin-select">
+                    <option value="">All Spending</option>
+                    <option value="high" {% if request.GET.spending == 'high' %}selected{% endif %}>High Spenders</option>
+                    <option value="medium" {% if request.GET.spending == 'medium' %}selected{% endif %}>Medium Spenders</option>
+                    <option value="low" {% if request.GET.spending == 'low' %}selected{% endif %}>Low Spenders</option>
+                </select>
+            </div>
+            <div class="w-full md:w-48">
+                <select name="bookings" id="bookings" class="admin-select">
+                    <option value="">All Bookings</option>
+                    <option value="yes" {% if request.GET.bookings == 'yes' %}selected{% endif %}>With Bookings</option>
+                    <option value="no" {% if request.GET.bookings == 'no' %}selected{% endif %}>No Bookings</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary">
+                Filter
+            </button>
+            {% if request.GET.search or request.GET.spending or request.GET.bookings %}
+                <a href="{% url 'admin_users' %}" class="btn-secondary text-center">
+                    Clear Filters
+                </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="bg-white shadow rounded-lg overflow-hidden">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Contact</th>
+                    <th>Bookings</th>
+                    <th>Total Spent</th>
+                    <th>Registration</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                    <tr>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="flex items-center">
+                                <div class="flex-shrink-0 h-10 w-10 rounded-full bg-purple-100 flex items-center justify-center">
+                                    <span class="text-purple-800 font-bold">{{ user.username|slice:":1"|upper }}</span>
+                                </div>
+                                <div class="ml-4">
+                                    <div class="text-sm font-medium text-gray-900">
+                                        {{ user.get_full_name|default:user.username }}
+                                        {% if user.is_staff %}<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">Admin</span>{% endif %}
+                                    </div>
+                                    <div class="text-sm text-gray-500">ID: {{ user.id }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm text-gray-900">{{ user.email }}</div>
+                            <div class="text-sm text-gray-500">
+                                {% with user_bookings=user.booking_set.all %}
+                                    {% if user_bookings.exists %}
+                                        {{ user_bookings.first.phone_number|default:"No phone" }}
+                                    {% else %}
+                                        No phone
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                                {{ user.booking_count }} bookings
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <div class="text-sm font-medium text-gray-900">₹{{ user.total_spent|default:"0.00" }}</div>
+                            {% if user.total_spent %}
+                                {% if user.total_spent >= 10000 %}
+                                    <span class="text-xs text-green-600">High Value</span>
+                                {% elif user.total_spent >= 5000 %}
+                                    <span class="text-xs text-blue-600">Medium Value</span>
+                                {% else %}
+                                    <span class="text-xs text-gray-500">Low Value</span>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {{ user.date_joined|date:"M d, Y" }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <button onclick="viewUserDetails('{{ user.id }}', '{{ user.username }}', '{{ user.email }}', '{{ user.date_joined|date:'c' }}', {{ user.booking_count }}, {{ user.total_spent|default:'0' }}')" 
+                                    class="text-purple-600 hover:text-purple-900 mr-3">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            {% if not user.is_staff %}
+                                <button onclick="confirmDeleteUser('{{ user.id }}', '{{ user.username }}')"
+                                        class="text-red-600 hover:text-red-900">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-4 text-center text-gray-500">
+                            No users found matching your criteria
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if users.has_other_pages %}
+        <div class="mt-4 flex justify-center">
+            <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                {% if users.has_previous %}
+                    <a href="?page={{ users.previous_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.spending %}&spending={{ request.GET.spending }}{% endif %}{% if request.GET.bookings %}&bookings={{ request.GET.bookings }}{% endif %}" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Previous</a>
+                {% endif %}
+                
+                {% for i in users.paginator.page_range %}
+                    {% if users.number == i %}
+                        <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-purple-50 text-sm font-medium text-purple-600">{{ i }}</span>
+                    {% else %}
+                        <a href="?page={{ i }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.spending %}&spending={{ request.GET.spending }}{% endif %}{% if request.GET.bookings %}&bookings={{ request.GET.bookings }}{% endif %}" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">{{ i }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if users.has_next %}
+                    <a href="?page={{ users.next_page_number }}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}{% if request.GET.spending %}&spending={{ request.GET.spending }}{% endif %}{% if request.GET.bookings %}&bookings={{ request.GET.bookings }}{% endif %}" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">Next</a>
+                {% endif %}
+            </nav>
+        </div>
+    {% endif %}
+</div>
+
+<!-- User Details Modal -->
+<div id="userDetailsModal" class="hidden fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-purple-100 sm:mx-0 sm:h-10 sm:w-10">
+                        <i class="fas fa-user text-purple-600"></i>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left flex-grow">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                            User Details
+                        </h3>
+                        <div class="mt-4">
+                            <div id="userInfo" class="space-y-4">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Username</p>
+                                    <p id="userUsername" class="text-base text-gray-900"></p>
+                                </div>
+                                
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Email</p>
+                                    <p id="userEmail" class="text-base text-gray-900"></p>
+                                </div>
+                                
+                                <div>
+                                    <p class="text-sm font-medium text-gray-500">Registration Date</p>
+                                    <p id="userRegistered" class="text-base text-gray-900"></p>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-500">Total Bookings</p>
+                                        <p id="userBookings" class="text-base text-gray-900"></p>
+                                    </div>
+                                    
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-500">Total Spent</p>
+                                        <p id="userSpent" class="text-base text-gray-900"></p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="userBookingsList" class="mt-6">
+                                <p class="text-sm font-medium text-gray-500 mb-2">Recent Bookings</p>
+                                <div id="loadingBookings" class="text-center py-4">
+                                    <i class="fas fa-spinner fa-spin text-purple-600"></i>
+                                    <p class="text-sm text-gray-500">Loading bookings...</p>
+                                </div>
+                                <div id="bookingResults" class="space-y-2 hidden">
+                                    <!-- Bookings will be populated here -->
+                                </div>
+                                <div id="noBookings" class="text-center py-2 hidden">
+                                    <p class="text-sm text-gray-500">No bookings found</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" onclick="document.getElementById('userDetailsModal').classList.add('hidden')" class="btn-secondary">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete User Confirmation Modal -->
+<div id="deleteUserModal" class="hidden fixed z-10 inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                        <i class="fas fa-exclamation-triangle text-red-600"></i>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title">
+                            Delete User
+                        </h3>
+                        <div class="mt-2">
+                            <p class="text-sm text-gray-500">
+                                Are you sure you want to delete the user "<span id="deleteUserName"></span>"? This action cannot be undone.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <form method="POST" id="deleteUserForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_id" id="deleteUserId">
+                    <input type="hidden" name="action" value="delete">
+                    <button type="submit" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm">
+                        Delete
+                    </button>
+                </form>
+                <button type="button" onclick="closeDeleteModal()" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function viewUserDetails(userId, username, email, registered, bookings, spent) {
+        // Set user details in modal
+        document.getElementById('userUsername').textContent = username;
+        document.getElementById('userEmail').textContent = email;
+        document.getElementById('userRegistered').textContent = new Date(registered).toLocaleDateString('en-US', {
+            year: 'numeric', month: 'long', day: 'numeric'
+        });
+        document.getElementById('userBookings').textContent = bookings;
+        document.getElementById('userSpent').textContent = '₹' + spent;
+        
+        // Show loading state for bookings
+        document.getElementById('loadingBookings').classList.remove('hidden');
+        document.getElementById('bookingResults').classList.add('hidden');
+        document.getElementById('noBookings').classList.add('hidden');
+        
+        // Simulate loading bookings (in a real scenario, you would fetch this data from the server)
+        setTimeout(() => {
+            document.getElementById('loadingBookings').classList.add('hidden');
+            
+            // Check if user has bookings
+            if (bookings > 0) {
+                // In a real implementation, you would populate this with actual booking data
+                // For this example, we'll just show a placeholder
+                document.getElementById('bookingResults').innerHTML = `
+                    <div class="p-2 border border-gray-200 rounded">
+                        <p class="text-sm font-medium">Sample Booking</p>
+                        <p class="text-xs text-gray-500">This is a placeholder. In a real implementation, you would fetch and display the user's actual bookings.</p>
+                    </div>
+                    <p class="text-xs text-center text-gray-500">To view all bookings, check the bookings page.</p>
+                `;
+                document.getElementById('bookingResults').classList.remove('hidden');
+            } else {
+                document.getElementById('noBookings').classList.remove('hidden');
+            }
+        }, 1000);
+        
+        // Show the modal
+        document.getElementById('userDetailsModal').classList.remove('hidden');
+    }
+
+    function confirmDeleteUser(userId, username) {
+        document.getElementById('deleteUserId').value = userId;
+        document.getElementById('deleteUserName').textContent = username;
+        document.getElementById('deleteUserModal').classList.remove('hidden');
+    }
+    
+    function closeDeleteModal() {
+        document.getElementById('deleteUserModal').classList.add('hidden');
+    }
+</script>
+{% endblock %} 

@@ -1,0 +1,22 @@
+Content-Type: text/plain; charset="utf-8"
+MIME-Version: 1.0
+Content-Transfer-Encoding: 7bit
+Subject: [example.com] Unknown Account
+From: noreply@reetevents.com
+To: purvithacker107@gmail.com
+Date: Tue, 08 Apr 2025 23:25:37 -0000
+Message-ID: <174415473797.20280.13688936273457442813@PurviThakkar06>
+
+Hello from example.com!
+
+You are receiving this email because you, or someone else, tried to access an account with email purvithacker107@gmail.com. However, we do not have any record of such an account in our database.
+
+This mail can be safely ignored if you did not initiate this action.
+
+If it was you, you can sign up for an account using the link below.
+
+http://127.0.0.1:8000/accounts/signup/
+
+Thank you for using example.com!
+example.com
+-------------------------------------------------------------------------------
